@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PopayAllKu Dashboard</title>
+</head>
+
+<body>
+
+  <h1>Welcome, {user.name}</h1>
+
+  <section>
+    <h2>Credential (read-only)</h2>
+    <p>Masked value: {credential.masked}</p>
+    <p>Status: {credential.status}</p>
+  </section>
+
+  <section>
+    <h2>Recent access log</h2>
+    <ul>
+      {#for entry in accessLog}
+      <li>{entry.timestamp} — {entry.ip} — {entry.device}</li>
+      {/for}
+    </ul>
+  </section>
+
+</body>
+
+</html>
