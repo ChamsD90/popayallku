@@ -1,15 +1,10 @@
 <!DOCTYPE html>
-<<<<<<< HEAD
 <html lang="id">
-=======
-<html lang="en">
->>>>>>> c3e5ab5e239a77523e6677fa248236b8fea4ec66
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-<<<<<<< HEAD
   <title>PopayAllKu | Dashboard</title>
 
   <!-- Font Awesome -->
@@ -37,7 +32,11 @@
           <span class="nav-link text-muted"><i class="far fa-user mr-1"></i>{user.name ?: 'Guest'}</span>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="/logout" title="Keluar"><i class="fas fa-sign-out-alt"></i> Keluar</a>
+          <form method="post" action="/auth/logout" class="m-0">
+            <button type="submit" class="nav-link bg-transparent border-0" title="Keluar">
+              <i class="fas fa-sign-out-alt"></i> Keluar
+            </button>
+          </form>
         </li>
       </ul>
     </nav>
@@ -69,10 +68,12 @@
               </a>
             </li>
             <li class="nav-item">
-              <a href="/auth/logout" class="nav-link">
-                <i class="nav-icon fas fa-sign-out-alt"></i>
-                <p>Keluar</p>
-              </a>
+              <form method="post" action="/auth/logout" class="m-0">
+                <button type="submit" class="nav-link bg-transparent border-0 w-100 text-left">
+                  <i class="nav-icon fas fa-sign-out-alt"></i>
+                  <p>Keluar</p>
+                </button>
+              </form>
             </li>
           </ul>
         </nav>
@@ -129,7 +130,7 @@
                 <span class="info-box-icon bg-warning elevation-1"><i class="fas fa-id-card"></i></span>
                 <div class="info-box-content">
                   <span class="info-box-text">Kartu</span>
-                  <span class="info-box-number">-</span>
+                  <span class="info-box-number">{credential.status}</span>
                 </div>
               </div>
             </div>
@@ -138,7 +139,49 @@
                 <span class="info-box-icon bg-danger elevation-1"><i class="fas fa-history"></i></span>
                 <div class="info-box-content">
                   <span class="info-box-text">Log Hari Ini</span>
-                  <span class="info-box-number">-</span>
+                  <span class="info-box-number">{accessLog.size}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-4">
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">Kredensial (hanya baca)</h3>
+                </div>
+                <div class="card-body">
+                  <p class="mb-1"><strong>Nilai tersamar:</strong> {credential.masked}</p>
+                  <p class="mb-0"><strong>Status:</strong> {credential.status}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-8">
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">Log akses terbaru</h3>
+                </div>
+                <div class="card-body p-0">
+                  <table class="table table-sm mb-0">
+                    <thead>
+                      <tr>
+                        <th>Waktu</th>
+                        <th>IP</th>
+                        <th>Perangkat</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {#for entry in accessLog}
+                      <tr>
+                        <td>{entry.timestamp}</td>
+                        <td>{entry.ip}</td>
+                        <td>{entry.device}</td>
+                      </tr>
+                      {/for}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -161,30 +204,6 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
   <!-- AdminLTE -->
   <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
-=======
-  <title>PopayAllKu Dashboard</title>
-</head>
-
-<body>
-
-  <h1>Welcome, {user.name}</h1>
-
-  <section>
-    <h2>Credential (read-only)</h2>
-    <p>Masked value: {credential.masked}</p>
-    <p>Status: {credential.status}</p>
-  </section>
-
-  <section>
-    <h2>Recent access log</h2>
-    <ul>
-      {#for entry in accessLog}
-      <li>{entry.timestamp} — {entry.ip} — {entry.device}</li>
-      {/for}
-    </ul>
-  </section>
-
->>>>>>> c3e5ab5e239a77523e6677fa248236b8fea4ec66
 </body>
 
 </html>
