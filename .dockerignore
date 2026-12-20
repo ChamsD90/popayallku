@@ -1,0 +1,6 @@
+target/*
+!target/quarkus-app/
+.git
+.env.local
+.vercel
+node_modules
