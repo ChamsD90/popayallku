@@ -2,12 +2,15 @@ package org.popayall.pages;
 
 import java.util.List;
 
+import org.popayall.auth.AuthFilter;
+
 import io.quarkus.qute.CheckedTemplate;
 import io.quarkus.qute.TemplateInstance;
-import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 
 @Path("/dashboard")
@@ -18,11 +21,13 @@ public class DashboardResource {
         static native TemplateInstance index(UserView user, CredentialView credential, List<AccessLogEntry> accessLog);
     }
 
+    // Akses dijaga oleh AuthFilter (cookie SESSION), bukan @RolesAllowed.
     @GET
-    @RolesAllowed("user")
     @Produces(MediaType.TEXT_HTML)
-    public TemplateInstance dashboard() {
-        UserView user = new UserView("popayall_user");
+    public TemplateInstance dashboard(@Context ContainerRequestContext ctx) {
+        String username = (String) ctx.getProperty(AuthFilter.USER_PROPERTY);
+
+        UserView user = new UserView(username != null ? username : "Guest");
         CredentialView credential = new CredentialView(maskValue("1234567890123456"), "active");
         List<AccessLogEntry> log = List.of(
             new AccessLogEntry("2026-12-17 15:00", "103.xx.xx.xx", "Chrome/Windows")

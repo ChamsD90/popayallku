@@ -1,24 +1,16 @@
 package org.popayall.auth;
 
 import java.net.URI;
-import java.nio.ByteBuffer;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.Base64;
 import java.util.HexFormat;
-
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -41,25 +33,43 @@ import jakarta.ws.rs.core.Response;
 @Path("/auth")
 public class LoginResource {
 
+    private static final String LOGIN_PATH = "/auth/login";
+    private static final Duration SESSION_TTL = Duration.ofHours(1);
+
     @Inject
     AgroalDataSource ds;
 
-    @ConfigProperty(name = "app.session.key") // base64, 32 bytes (AES-256)
-    String sessionKey;
+    @Inject
+    SessionTokens tokens;
+
+    // true di production (HTTPS). Untuk dev lokal via http: %dev.app.cookie.secure=false
+    @ConfigProperty(name = "app.cookie.secure", defaultValue = "true")
+    boolean cookieSecure;
 
     @CheckedTemplate
     static class Templates {
         static native TemplateInstance index(String reason);
     }
 
-    // Tampilkan halaman login
+    // GET /auth -> alihkan ke halaman login
     @GET
+    public Response root(@QueryParam("reason") String reason) {
+        String target = LOGIN_PATH;
+        if (reason != null && !reason.isBlank()) {
+            target += "?reason=" + URLEncoder.encode(reason, StandardCharsets.UTF_8);
+        }
+        return redirect(target);
+    }
+
+    // GET /auth/login -> tampilkan halaman login
+    @GET
+    @Path("/login")
     @Produces(MediaType.TEXT_HTML)
     public TemplateInstance login(@QueryParam("reason") String reason) {
         return Templates.index(reason);
     }
 
-    // Proses submit form login
+    // POST /auth/login -> proses submit form
     @POST
     @Path("/login")
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
@@ -68,49 +78,44 @@ public class LoginResource {
 
         if (username == null || username.isBlank()
                 || password == null || password.isBlank()) {
-            return redirect("/login?reason=empty");
+            return redirect(LOGIN_PATH + "?reason=empty");
         }
 
-        String passwordHash = sha256Hex(password);
+        String cleanUsername = username.trim();
 
-        if (!credentialsValid(username, passwordHash)) {
-            // halaman login menampilkan "Username atau password salah"
-            return redirect("/login?reason=invalid");
+        if (!credentialsValid(cleanUsername, sha256Hex(password))) {
+            return redirect(LOGIN_PATH + "?reason=invalid");
         }
-
-        long expiresAt = Instant.now().plus(Duration.ofHours(1)).getEpochSecond();
-        String token = encrypt(username + "|" + expiresAt);
 
         NewCookie cookie = new NewCookie.Builder("SESSION")
-                .value(token)
+                .value(tokens.issue(cleanUsername, SESSION_TTL))
                 .path("/")
                 .httpOnly(true)
-                .secure(true) // set false hanya untuk dev lokal via http
+                .secure(cookieSecure)
                 .sameSite(NewCookie.SameSite.STRICT)
-                .maxAge(3600)
+                .maxAge((int) SESSION_TTL.toSeconds())
                 .build();
 
         return Response.seeOther(URI.create("/dashboard")).cookie(cookie).build();
     }
 
-
+    // POST /auth/logout -> hapus cookie, kembali ke login
     @POST
-@Path("/logout")
-public Response logout() {
-    NewCookie expired = new NewCookie.Builder("SESSION")
-            .value("")
-            .path("/")              // harus sama dengan saat login
-            .httpOnly(true)
-            .secure(true)           // samakan dengan saat login
-            .sameSite(NewCookie.SameSite.STRICT)
-            .maxAge(0)              // 0 = browser langsung menghapus cookie
-            .build();
+    @Path("/logout")
+    public Response logout() {
+        NewCookie expired = new NewCookie.Builder("SESSION")
+                .value("")
+                .path("/")              // harus sama dengan saat login
+                .httpOnly(true)
+                .secure(cookieSecure)   // harus sama dengan saat login
+                .sameSite(NewCookie.SameSite.STRICT)
+                .maxAge(0)
+                .build();
 
-    return Response.seeOther(URI.create("/login?reason=logout"))
-            .cookie(expired)
-            .build();
-}
-
+        return Response.seeOther(URI.create(LOGIN_PATH + "?reason=logout"))
+                .cookie(expired)
+                .build();
+    }
 
     private boolean credentialsValid(String username, String passwordHash) {
         String sql = "SELECT COUNT(*) FROM users WHERE username = ? AND password_hash = ?";
@@ -132,23 +137,6 @@ public Response logout() {
                     .digest(input.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(d);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    // AES-256-GCM: output = base64url(iv || ciphertext+tag)
-    private String encrypt(String plain) {
-        try {
-            byte[] iv = new byte[12];
-            new SecureRandom().nextBytes(iv);
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.ENCRYPT_MODE,
-                    new SecretKeySpec(Base64.getDecoder().decode(sessionKey), "AES"),
-                    new GCMParameterSpec(128, iv));
-            byte[] enc = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
-            byte[] out = ByteBuffer.allocate(iv.length + enc.length).put(iv).put(enc).array();
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(out);
-        } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }
     }

@@ -16,10 +16,14 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
+/**
+ * Satu-satunya tempat format token SESSION didefinisikan.
+ * Format: base64url(iv || AES-GCM(username + "|" + exp))
+ */
 @ApplicationScoped
 public class SessionTokens {
 
-    @ConfigProperty(name = "app_session_key")
+    @ConfigProperty(name = "app.session.key") // base64, 32 bytes (AES-256)
     String sessionKey;
 
     private final SecureRandom random = new SecureRandom();
@@ -39,20 +43,20 @@ public class SessionTokens {
         }
     }
 
-    /** Returns the username, or null if the token is invalid, tampered with or expired. */
+    /** Mengembalikan username, atau null jika token rusak, dimanipulasi, atau kedaluwarsa. */
     public String verify(String token) {
         try {
             byte[] in = Base64.getUrlDecoder().decode(token);
-            if (in.length < 13) return null;
+            if (in.length < 12 + 16) return null;
             Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
             c.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, in, 0, 12));
             String plain = new String(c.doFinal(in, 12, in.length - 12), StandardCharsets.UTF_8);
             int i = plain.lastIndexOf('|');
-            if (i < 0) return null;
+            if (i <= 0) return null;
             long exp = Long.parseLong(plain.substring(i + 1));
             return Instant.now().getEpochSecond() < exp ? plain.substring(0, i) : null;
         } catch (GeneralSecurityException | IllegalArgumentException e) {
-            return null; // bad base64, bad tag, bad number
+            return null; // base64 rusak, tag salah, atau angka salah
         }
     }
 
