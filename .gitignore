@@ -47,4 +47,7 @@ nb-configuration.xml
 .fake
 .vercel
 .env*
+<<<<<<< HEAD
 txt
+=======
+>>>>>>> c3e5ab5e239a77523e6677fa248236b8fea4ec66

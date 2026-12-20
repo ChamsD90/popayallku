@@ -1,5 +1,9 @@
+<<<<<<< HEAD
 target/*
 !target/quarkus-app/
+=======
+target
+>>>>>>> c3e5ab5e239a77523e6677fa248236b8fea4ec66
 .git
 .env.local
 .vercel
