@@ -17,7 +17,7 @@ public class PoPayAllResouce {
     public Response hello(@CookieParam("session_id") String sessionId) {
         if (sessionId == null || sessionId.isBlank()) {
             return Response.seeOther(
-                UriBuilder.fromPath("/login").queryParam("reason", "login_required").build()
+                UriBuilder.fromPath("/auth/login").queryParam("reason", "login_required").build()
             ).build();
         }
         return Response.ok("Hello from Quarkus REST").build();

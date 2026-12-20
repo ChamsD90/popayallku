@@ -66,7 +66,7 @@ public class SecureAccessMiddleware implements ContainerRequestFilter {
 
     private void redirectToLogin(ContainerRequestContext ctx, String reason) {
     ctx.abortWith(Response.seeOther(
-        UriBuilder.fromPath("/login").queryParam("reason", reason).build()
+        UriBuilder.fromPath("/auth/login").queryParam("reason", reason).build()
     ).build());
 }
     

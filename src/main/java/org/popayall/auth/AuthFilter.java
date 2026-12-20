@@ -26,7 +26,7 @@ public class AuthFilter {
         Cookie cookie = ctx.getCookies().get("SESSION");
         String user = cookie == null ? null : tokens.verify(cookie.getValue());
         if (user == null) {
-            return Optional.of(Response.seeOther(URI.create("/login?reason=expired")).build());
+            return Optional.of(Response.seeOther(URI.create("/auth/login?reason=expired")).build());
         }
         ctx.setSecurityContext(new SecurityContext() {
             public Principal getUserPrincipal() { return () -> user; }
