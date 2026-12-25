@@ -118,7 +118,7 @@ public class LoginResource {
     }
 
     private boolean credentialsValid(String username, String passwordHash) {
-        String sql = "SELECT COUNT(*) FROM users WHERE username = ? AND password_hash = ?";
+        String sql = "SELECT COUNT(*) FROM users WHERE username = ? AND password = ?";
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, username);
