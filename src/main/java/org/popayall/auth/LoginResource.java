@@ -75,28 +75,33 @@ public class LoginResource {
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     public Response authenticate(@FormParam("username") String username,
                                  @FormParam("password") String password) {
+        try {
+            if (username == null || username.isBlank()
+                    || password == null || password.isBlank()) {
+                return redirect(LOGIN_PATH + "?reason=empty");
+            }
 
-        if (username == null || username.isBlank()
-                || password == null || password.isBlank()) {
-            return redirect(LOGIN_PATH + "?reason=empty");
+            String cleanUsername = username.trim();
+
+            if (!credentialsValid(cleanUsername, sha256Hex(password))) {
+                return redirect(LOGIN_PATH + "?reason=invalid");
+            }
+
+            NewCookie cookie = new NewCookie.Builder("SESSION")
+                    .value(tokens.issue(cleanUsername, SESSION_TTL))
+                    .path("/")
+                    .httpOnly(true)
+                    .secure(cookieSecure)
+                    .sameSite(NewCookie.SameSite.STRICT)
+                    .maxAge((int) SESSION_TTL.toSeconds())
+                    .build();
+
+            return Response.seeOther(URI.create("/dashboard")).cookie(cookie).build();
+
+        } catch (RuntimeException e) {
+            org.jboss.logging.Logger.getLogger(LoginResource.class).error("LOGIN GAGAL", e);
+            throw e;
         }
-
-        String cleanUsername = username.trim();
-
-        if (!credentialsValid(cleanUsername, sha256Hex(password))) {
-            return redirect(LOGIN_PATH + "?reason=invalid");
-        }
-
-        NewCookie cookie = new NewCookie.Builder("SESSION")
-                .value(tokens.issue(cleanUsername, SESSION_TTL))
-                .path("/")
-                .httpOnly(true)
-                .secure(cookieSecure)
-                .sameSite(NewCookie.SameSite.STRICT)
-                .maxAge((int) SESSION_TTL.toSeconds())
-                .build();
-
-        return Response.seeOther(URI.create("/dashboard")).cookie(cookie).build();
     }
 
     // POST /auth/logout -> hapus cookie, kembali ke login
@@ -118,7 +123,7 @@ public class LoginResource {
     }
 
     private boolean credentialsValid(String username, String passwordHash) {
-        String sql = "SELECT COUNT(*) FROM users WHERE username = ? AND password_hash = ?";
+        String sql = "SELECT COUNT(*) FROM users WHERE username = ? AND password = ?";
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, username);
