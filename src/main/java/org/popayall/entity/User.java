@@ -12,11 +12,8 @@ import io.quarkus.security.jpa.PasswordType;
 import io.quarkus.security.jpa.Roles;
 import io.quarkus.security.jpa.UserDefinition;
 import io.quarkus.security.jpa.Username;
-import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
 @Entity
@@ -36,9 +33,8 @@ public class User extends PanacheEntity {
     @Column(nullable = false, length = 50)
     public String role;
 
-    @Lob
-    @Basic(fetch = FetchType.LAZY) // untuk image
-    public byte[] avatar;
+    @Column(name = "photo_id") // ID file di Google Drive
+    public String photoId;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
