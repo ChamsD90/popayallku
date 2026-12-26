@@ -1,9 +1,9 @@
 package org.popayall.pages;
 
-
 import java.util.List;
 
 import org.popayall.auth.AuthFilter;
+import org.popayall.entity.User;
 
 import io.quarkus.qute.CheckedTemplate;
 import io.quarkus.qute.TemplateInstance;
@@ -16,33 +16,22 @@ import jakarta.ws.rs.core.MediaType;
 
 @Path("/user")
 public class UserResource {
-  
 
     @CheckedTemplate
     static class Templates {
-        static native TemplateInstance index(UserView user, CredentialView credential, List<AccessLogEntry> accessLog);
+        static native TemplateInstance index(UserView user, List<User> staff);
     }
 
-    // Akses dijaga oleh AuthFilter (cookie SESSION), bukan @RolesAllowed.
     @GET
     @Produces(MediaType.TEXT_HTML)
-    public TemplateInstance dashboard(@Context ContainerRequestContext ctx) {
+    public TemplateInstance index(@Context ContainerRequestContext ctx) {
         String username = (String) ctx.getProperty(AuthFilter.USER_PROPERTY);
-
         UserView user = new UserView(username != null ? username : "Guest");
-        CredentialView credential = new CredentialView(maskValue("1234567890123456"), "active");
-        List<AccessLogEntry> log = List.of(
-            new AccessLogEntry("2026-12-17 15:00", "103.xx.xx.xx", "Chrome/Windows")
-        );
-        return Templates.index(user, credential, log);
-    }
 
-    private String maskValue(String value) {
-        if (value == null || value.length() <= 4) return "****";
-        return "**** **** **** " + value.substring(value.length() - 4);
+        List<User> staff = User.listAll();
+
+        return Templates.index(user, staff);
     }
 
     public record UserView(String name) {}
-    public record CredentialView(String masked, String status) {}
-    public record AccessLogEntry(String timestamp, String ip, String device) {}
 }
